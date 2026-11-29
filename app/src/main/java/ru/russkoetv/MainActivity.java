@@ -18,6 +18,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.core.content.FileProvider;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -31,6 +32,7 @@ import androidx.media3.ui.PlayerView;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -44,10 +46,13 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.zip.GZIPInputStream;
 
 public class MainActivity extends Activity {
 
@@ -63,7 +68,10 @@ public class MainActivity extends Activity {
     private static final String SERVER = BuildConfig.UPDATE_SERVER;
     private static final String CHANNELS_FILE = "channels.json";
     private static final String EPG_FILE = "epg.json";
-    private static final long EPG_REFRESH_MS = 30 * 60 * 1000;
+    private static final String EPG_SOURCE = "https://iptvx.one/EPG_LITE";
+    private static final long EPG_REFRESH_MS = 3 * 60 * 60 * 1000;
+    /** Телепрограмма не загрузилась — пробуем снова через минуту, а не через три часа. */
+    private static final long EPG_RETRY_MS = 60 * 1000;
     /** Отмечаем перед запросом разрешения: Android закрывает приложение, когда его выдают. */
     private static final String UPDATE_AFTER_PERMISSION = "update_after_permission";
     /** Порядок каналов, выбранный пользователем: список id. */
@@ -78,6 +86,7 @@ public class MainActivity extends Activity {
     private final Map<String, String> rutubeStreams = new HashMap<>();
 
     private ExoPlayer player;
+    private boolean started;
     private View panel;
     private ListView list;
     private TextView info;
@@ -120,15 +129,10 @@ public class MainActivity extends Activity {
             handler.postDelayed(this, 60 * 1000);
         }
     };
-    private final Runnable refreshEpg = new Runnable() {
-        @Override
-        public void run() {
-            fetchEpg();
-            handler.postDelayed(this, EPG_REFRESH_MS);
-        }
-    };
+    private final Runnable refreshEpg = this::fetchEpg;
 
     @Override
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -153,15 +157,20 @@ public class MainActivity extends Activity {
             return true;
         });
         findViewById(R.id.update).setOnClickListener(v -> checkUpdates(true));
+        findViewById(R.id.series).setOnClickListener(v ->
+                startActivity(new Intent(this, SeriesActivity.class)));
 
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(USER_AGENT)
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(15000);
-        // Всегда самое высокое качество, которое тянет телевизор, и быстрый старт: играем, набрав 1 секунду
+        // Всегда самое высокое качество, которое тянет телевизор, и быстрый старт: играем, набрав 1 секунду.
+        // Субтитры выключены: часть каналов вкладывает их в поток, и плеер сам включал их
         DefaultTrackSelector tracks = new DefaultTrackSelector(this);
-        tracks.setParameters(tracks.buildUponParameters().setForceHighestSupportedBitrate(true));
+        tracks.setParameters(tracks.buildUponParameters()
+                .setForceHighestSupportedBitrate(true)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true));
         DefaultLoadControl loading = new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(15000, 50000, 1000, 2000)
                 .build();
@@ -232,12 +241,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        started = true;
         play(current);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        started = false;
         player.stop();
     }
 
@@ -291,8 +302,8 @@ public class MainActivity extends Activity {
         }
 
         if (panel.getVisibility() == View.VISIBLE) {
-            // Список открыт: стрелки и OK обрабатывают сам список и кнопка «Обновить»
-            if (key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (key == KeyEvent.KEYCODE_BACK || (key == KeyEvent.KEYCODE_DPAD_RIGHT
+                    && !findViewById(R.id.series).hasFocus())) {
                 hideList();
                 return true;
             }
@@ -321,6 +332,9 @@ public class MainActivity extends Activity {
     private void play(int index) {
         Channel channel = channels.get(index);
         current = index;
+        if (!started) {
+            return;
+        }
         prefs.edit().putString(CURRENT_CHANNEL, channel.id).apply();
         list.setItemChecked(current, true);
         if (panel.getVisibility() == View.VISIBLE && list.getSelectedItemPosition() != current) {
@@ -340,7 +354,7 @@ public class MainActivity extends Activity {
         resolver.execute(() -> {
             String stream = resolveRutube(channel.rutube);
             runOnUiThread(() -> {
-                if (isFinishing() || !channels.get(current).id.equals(channel.id)) {
+                if (!started || isFinishing() || !channels.get(current).id.equals(channel.id)) {
                     return;
                 }
                 if (stream == null) {
@@ -545,22 +559,42 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Скачивает XMLTV напрямую и назначает следующую попытку: удачную — через три часа, неудачную — через минуту. */
     private void fetchEpg() {
+        Set<String> wanted = new HashSet<>();
+        for (Channel channel : channels) {
+            if (channel.epg != null) {
+                wanted.add(channel.epg);
+            }
+        }
         io.execute(() -> {
-            String json = fetchOrNull(SERVER + EPG_FILE);
-            if (json == null) {
-                return;
-            }
+            Epg fresh = null;
+            HttpURLConnection connection = null;
             try {
-                Epg fresh = Epg.parse(json);
-                writeText(new File(getFilesDir(), EPG_FILE), json);
-                runOnUiThread(() -> {
-                    epg = fresh;
-                    adapter.setEpg(fresh);
-                });
-            } catch (JSONException e) {
-                Log.w(TAG, "Испорченная телепрограмма", e);
+                connection = open(EPG_SOURCE, USER_AGENT);
+                try (InputStream in = new GZIPInputStream(connection.getInputStream())) {
+                    fresh = Epg.parseXml(in, wanted, System.currentTimeMillis());
+                }
+                writeText(new File(getFilesDir(), EPG_FILE), fresh.toJson());
+            } catch (IOException | XmlPullParserException | JSONException e) {
+                Log.w(TAG, "Не удалось загрузить телепрограмму", e);
+                fresh = null;
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
             }
+            Epg loaded = fresh;
+            runOnUiThread(() -> {
+                if (isFinishing()) {
+                    return;
+                }
+                if (loaded != null) {
+                    epg = loaded;
+                    adapter.setEpg(loaded);
+                }
+                handler.postDelayed(refreshEpg, loaded != null ? EPG_REFRESH_MS : EPG_RETRY_MS);
+            });
         });
     }
 

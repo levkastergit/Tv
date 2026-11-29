@@ -35,6 +35,69 @@
     "epg": "rossia-24"
   },
   {
+    "id": "Channel5.ru",
+    "name": "Пятый канал",
+    "rutube": "ac99df0130b4620480528efc6aa22ad6",
+    "logo": "logos/channel5ru.png",
+    "epg": "5kanal-ru"
+  },
+  {
+    "id": "TVC.ru",
+    "name": "ТВ Центр",
+    "rutube": "7015ad3690d4ef70d75a6e26d0e58565",
+    "logo": "logos/tvcru.png",
+    "epg": "tvcentr"
+  },
+  {
+    "id": "Friday.ru",
+    "name": "Пятница!",
+    "rutube": "9f87a9a0cecbe773be6fddcbd93585ac",
+    "logo": "logos/fridayru.png",
+    "epg": "piatnica"
+  },
+  {
+    "id": "OTR.ru",
+    "name": "ОТР",
+    "rutube": "faa934385b83f9e8a92f5484defae5fa",
+    "logo": "logos/otrru.png",
+    "epg": "otr"
+  },
+  {
+    "id": "RBK.ru",
+    "name": "РБК",
+    "rutube": "88f6485ee28d56daf13302ac6fe3d931",
+    "logo": "logos/rbkru.png",
+    "epg": "rbk"
+  },
+  {
+    "id": "SolovievLive.ru",
+    "name": "Соловьёв LIVE",
+    "rutube": "c9b87c0b00cfff9b37f95b9c8e4eed42",
+    "logo": "logos/solovievliveru.png",
+    "epg": "solovjinypomiot"
+  },
+  {
+    "id": "FonMusic.ru",
+    "name": "FON MUSIC",
+    "rutube": "5a294ae1ed12c44c7053301fb5fa9ba0",
+    "logo": "logos/fonmusicru.png",
+    "epg": "tnt-music"
+  },
+  {
+    "id": "RutubeTV.ru",
+    "name": "RUTUBE TV",
+    "rutube": "9ae8e8a6dc58bdad66190475f9872ecd",
+    "logo": "logos/rutubetvru.png",
+    "epg": null
+  },
+  {
+    "id": "CTV.by",
+    "name": "CTV",
+    "rutube": "f785d738a845cc80658e887843a18ed9",
+    "logo": "logos/ctvby.png",
+    "epg": null
+  },
+  {
     "id": "STSLove.ru",
     "name": "СТС Love",
     "rutube": "32dc45cf878497abe1c9695e228f039b",
@@ -51,7 +114,7 @@
   {
     "id": "TNT4.ru",
     "name": "ТНТ4",
-    "rutube": "d72234353cf2e311006751e355fbc245",
+    "rutube": "c801a7087e29a097192d74c270fbc6c1",
     "logo": "logos/tnt4ru.png",
     "epg": "tnt4"
   },

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <FrameLayout
+        android:id="@+id/media"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <View
+        android:id="@+id/cursor"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:background="@drawable/web_cursor"
+        android:importantForAccessibility="no"
+        android:visibility="invisible" />
+
+    <ProgressBar
+        android:id="@+id/loading"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp" />
+
+    <LinearLayout
+        android:id="@+id/error_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#101418"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/episode_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/white"
+            android:textSize="26sp" />
+        <TextView
+            android:id="@+id/episode_error"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="16dp"
+            android:gravity="center"
+            android:textColor="#D7DDE5"
+            android:textSize="18sp" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/retry"
+                style="@style/MenuButton"
+                android:layout_marginEnd="8dp"
+                android:text="@string/retry" />
+            <Button
+                android:id="@+id/service_store"
+                style="@style/MenuButton"
+                android:layout_marginEnd="8dp"
+                android:visibility="gone"
+                android:text="@string/service_store" />
+            <Button
+                android:id="@+id/change_source"
+                style="@style/MenuButton"
+                android:layout_marginEnd="8dp"
+                android:text="@string/source_title" />
+            <Button
+                android:id="@+id/episodes"
+                style="@style/MenuButton"
+                android:text="@string/back_to_episodes" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

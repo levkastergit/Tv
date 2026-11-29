@@ -3,4 +3,25 @@
     <string name="app_name">Русское ТВ</string>
     <string name="hint_list">OK — смотреть · удерживайте OK — переставить канал</string>
     <string name="hint_moving">▲ ▼ — двигать канал · OK — готово</string>
+    <string name="series_title">Папины дочки</string>
+    <string name="random_episode">Случайная серия</string>
+    <string name="series_seasons">СТС · 2007–2013 · Выберите сезон</string>
+    <string name="series_episodes">Сезон %1$d · Выберите серию</string>
+    <string name="season_number">Сезон %1$d</string>
+    <string name="episode_number">Серия %1$d</string>
+    <string name="episode_title">Папины дочки · Сезон %1$d · Серия %2$d</string>
+    <string name="episode_controls">Стрелки — курсор · OK — нажать · Меню — источник · Назад — к сериям</string>
+    <string name="source_title">Источник просмотра</string>
+    <string name="source_label">Источник: %1$s</string>
+    <string name="page_layout">Вид страницы</string>
+    <string name="enable_sound">Включить звук</string>
+    <string name="service_store">Магазин</string>
+    <string name="no_market">Откройте магазин приложений на телевизоре и найдите сервис по названию.</string>
+    <string name="service_app_needed">Для этой серии нужно приложение %1$s с поддержкой ссылок. Установите или обновите его в магазине телевизора, затем нажмите «Повторить».</string>
+    <string name="wink_region">Wink ограничил просмотр в этой сети. Выберите другой источник.</string>
+    <string name="episode_network_error">Не удалось загрузить страницу серии. Проверьте подключение и попробуйте ещё раз.</string>
+    <string name="episode_site_error">%1$s не открыл страницу серии (HTTP %2$d).</string>
+    <string name="episode_no_webview">Для просмотра обновите или включите Android System WebView на телевизоре.</string>
+    <string name="retry">Повторить</string>
+    <string name="back_to_episodes">К сериям</string>
 </resources>
