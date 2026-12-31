@@ -7,14 +7,14 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'ru.russkoetv'
+        applicationId 'ru.russkoetv.plus'
         minSdk 21
         targetSdk 34
         // При каждом выпуске обновления увеличивать versionCode на 1
-        versionCode 12
-        versionName '1.11'
+        versionCode 13
+        versionName '1.12'
         // Откуда приложение берёт обновления и список каналов (для проверки: gradle -PupdateServer=http://...)
-        def updateServer = project.findProperty('updateServer') ?: 'http://82.23.163.205:40100/'
+        def updateServer = project.findProperty('updateServer') ?: 'http://82.27.32.55:40100/'
         buildConfigField 'String', 'UPDATE_SERVER', "\"${updateServer}\""
     }
 
@@ -37,7 +37,9 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (rootProject.file('keystore.properties').exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

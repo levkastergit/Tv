@@ -8,6 +8,7 @@ import org.json.JSONObject;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.text.ParseException;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.zip.GZIPInputStream;
 
 /** Телепрограмма из epg.json: для каждого канала — передачи { начало, конец, название }. */
 final class Epg {
@@ -65,7 +67,11 @@ final class Epg {
         long endWindow = now + AHEAD_MS;
         Map<String, List<Programme>> programmes = new HashMap<>();
         XmlPullParser parser = Xml.newPullParser();
-        parser.setInput(in, null);
+        BufferedInputStream data = new BufferedInputStream(in);
+        data.mark(2);
+        boolean gzip = data.read() == 0x1f && data.read() == 0x8b;
+        data.reset();
+        parser.setInput(gzip ? new GZIPInputStream(data, 32768) : data, null);
 
         int event = parser.getEventType();
         while (event != XmlPullParser.END_DOCUMENT) {
@@ -77,8 +83,11 @@ final class Epg {
                     try {
                         long start = parseTime(startValue);
                         long stop = parseTime(stopValue);
-                        if (stop > startWindow && start < endWindow) {
+                        if (stop > start && stop > startWindow && start < endWindow) {
                             String title = readProgrammeTitle(parser);
+                            if (title.isEmpty()) {
+                                continue;
+                            }
                             List<Programme> items = programmes.get(channel);
                             if (items == null) {
                                 items = new ArrayList<>();
@@ -131,6 +140,15 @@ final class Epg {
         SimpleDateFormat format = new SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US);
         format.setLenient(false);
         return format.parse(value.trim()).getTime();
+    }
+
+    boolean hasCurrent(Set<String> wanted, long now) {
+        for (String id : wanted) {
+            if (nowPlaying(id, now) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     String toJson() throws JSONException {

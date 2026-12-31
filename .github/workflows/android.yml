@@ -1,0 +1,33 @@
+name: Android TV
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - run: python3 -m unittest -v
+      - run: gradle testDebugUnitTest assembleRelease --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-unsigned
+          path: app/build/outputs/apk/release/*
+          if-no-files-found: error
+      - name: Check public guide availability
+        continue-on-error: true
+        run: curl --fail --connect-timeout 8 --max-time 15 http://82.27.32.55:40100/epg.json -o /dev/null

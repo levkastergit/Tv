@@ -52,7 +52,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.zip.GZIPInputStream;
+import java.util.Arrays;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 
 public class MainActivity extends Activity {
 
@@ -66,6 +68,7 @@ public class MainActivity extends Activity {
     private static final String DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
     private static final String SERVER = BuildConfig.UPDATE_SERVER;
+    private static final String MIRROR = "https://github.com/levkastergit/Tv/releases/latest/download/";
     private static final String CHANNELS_FILE = "channels.json";
     private static final String EPG_FILE = "epg.json";
     private static final String EPG_SOURCE = "https://iptvx.one/EPG_LITE";
@@ -79,6 +82,8 @@ public class MainActivity extends Activity {
     private static final String CURRENT_CHANNEL = "channel_id";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService guideWorker = Executors.newSingleThreadExecutor();
+    private int guideRequest;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     /** Отдельный поток для ссылок RUTUBE — чтобы переключение канала не ждало загрузку программы. */
     private final ExecutorService resolver = Executors.newSingleThreadExecutor();
@@ -105,6 +110,7 @@ public class MainActivity extends Activity {
     private int current;
     /** На экране название канала — его убираем, когда канал загрузился. */
     private boolean titleShown;
+    private String officialUrl;
     private String digits = "";
     /** Перестановка каналов: позиция переставляемого канала или -1. */
     private int moving = -1;
@@ -202,7 +208,7 @@ public class MainActivity extends Activity {
                     // Ссылка могла устареть — в следующий раз спросим RUTUBE заново
                     rutubeStreams.remove(failed.rutube);
                 }
-                showInfo(channelTitle(current) + "\nКанал сейчас недоступен. Выберите другой.", 0);
+                channelUnavailable();
             }
         });
         PlayerView playerView = findViewById(R.id.player);
@@ -256,6 +262,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
+        guideWorker.shutdownNow();
         io.shutdownNow();
         resolver.shutdownNow();
         logos.shutdown();
@@ -310,6 +317,15 @@ public class MainActivity extends Activity {
             return super.dispatchKeyEvent(event);
         }
 
+        if (officialUrl != null && key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(officialUrl)));
+            } catch (ActivityNotFoundException e) {
+                showInfo("Не удалось открыть ссылку. Нужен браузер или приложение канала.", 5000);
+            }
+            return true;
+        }
+
         switch (key) {
             case KeyEvent.KEYCODE_DPAD_UP:
                 play(neighbour(-1));
@@ -331,6 +347,7 @@ public class MainActivity extends Activity {
 
     private void play(int index) {
         Channel channel = channels.get(index);
+        officialUrl = null;
         current = index;
         if (!started) {
             return;
@@ -358,13 +375,26 @@ public class MainActivity extends Activity {
                     return;
                 }
                 if (stream == null) {
-                    showInfo(channelTitle(current) + "\nКанал сейчас недоступен. Выберите другой.", 0);
+                    channelUnavailable();
                     return;
                 }
                 rutubeStreams.put(channel.rutube, stream);
                 start(stream);
             });
         });
+    }
+
+    private void channelUnavailable() {
+        String id = channels.get(current).id;
+        String action = "Выберите другой.";
+        if ("NationalGeographicAbuDhabi.ae".equals(id)) {
+            officialUrl = "https://www.youtube.com/@NatGeo";
+            action = "▶ — открыть National Geographic на YouTube";
+        } else if ("MuzTV.ru".equals(id)) {
+            officialUrl = "https://muz-tv.ru/online/";
+            action = "▶ — открыть эфир на сайте МУЗ-ТВ";
+        }
+        showInfo(channelTitle(current) + "\nЭфир недоступен. " + action, 0);
     }
 
     private void start(String url) {
@@ -529,6 +559,7 @@ public class MainActivity extends Activity {
         channels = applyOrder(fresh);
         channelsJson = json;
         adapter.setChannels(channels);
+        fetchEpg();
 
         int index = indexOfId(playing.id);
         if (index >= 0) {
@@ -559,43 +590,65 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Скачивает XMLTV напрямую и назначает следующую попытку: удачную — через три часа, неудачную — через минуту. */
+    /** Компактная программа с сервера. Если её нет, берём XMLTV напрямую. */
     private void fetchEpg() {
+        handler.removeCallbacks(refreshEpg);
+        int request = ++guideRequest;
         Set<String> wanted = new HashSet<>();
         for (Channel channel : channels) {
             if (channel.epg != null) {
                 wanted.add(channel.epg);
             }
         }
-        io.execute(() -> {
-            Epg fresh = null;
-            HttpURLConnection connection = null;
-            try {
-                connection = open(EPG_SOURCE, USER_AGENT);
-                try (InputStream in = new GZIPInputStream(connection.getInputStream())) {
-                    fresh = Epg.parseXml(in, wanted, System.currentTimeMillis());
-                }
-                writeText(new File(getFilesDir(), EPG_FILE), fresh.toJson());
-            } catch (IOException | XmlPullParserException | JSONException e) {
-                Log.w(TAG, "Не удалось загрузить телепрограмму", e);
-                fresh = null;
-            } finally {
-                if (connection != null) {
-                    connection.disconnect();
-                }
-            }
-            Epg loaded = fresh;
+        if (wanted.isEmpty()) {
+            return;
+        }
+        guideWorker.execute(() -> {
+            Epg loaded = loadGuide(wanted);
             runOnUiThread(() -> {
-                if (isFinishing()) {
+                if (isFinishing() || isDestroyed() || request != guideRequest) {
                     return;
                 }
                 if (loaded != null) {
                     epg = loaded;
                     adapter.setEpg(loaded);
+                    if (titleShown) {
+                        showChannelInfo();
+                    }
                 }
                 handler.postDelayed(refreshEpg, loaded != null ? EPG_REFRESH_MS : EPG_RETRY_MS);
             });
         });
+    }
+
+    private Epg loadGuide(Set<String> wanted) {
+        String json = fetchOrNull(SERVER + EPG_FILE);
+        if (json != null) {
+            try {
+                Epg guide = Epg.parse(json);
+                if (guide.hasCurrent(wanted, System.currentTimeMillis())) {
+                    writeText(new File(getFilesDir(), EPG_FILE), json);
+                    return guide;
+                }
+            } catch (JSONException e) {
+                Log.w(TAG, "Ответ сервера телепрограммы повреждён", e);
+            }
+        }
+        try {
+            HttpURLConnection connection = open(EPG_SOURCE, USER_AGENT);
+            try (InputStream in = connection.getInputStream()) {
+                Epg guide = Epg.parseXml(in, wanted, System.currentTimeMillis());
+                if (guide.hasCurrent(wanted, System.currentTimeMillis())) {
+                    writeText(new File(getFilesDir(), EPG_FILE), guide.toJson());
+                    return guide;
+                }
+            } finally {
+                connection.disconnect();
+            }
+        } catch (IOException | XmlPullParserException | JSONException e) {
+            Log.w(TAG, "Не удалось загрузить телепрограмму", e);
+        }
+        return null;
     }
 
     private static void writeText(File file, String text) {
@@ -614,20 +667,24 @@ public class MainActivity extends Activity {
             showInfo("Проверяю обновления…", 0);
         }
         io.execute(() -> {
-            String json = fetchOrNull(SERVER + CHANNELS_FILE);
-            String version = fetchOrNull(SERVER + "version.json");
-            runOnUiThread(() -> onUpdateInfo(manual, json, version));
+            String primary = fetchOrNull(SERVER + "version.json");
+            String base = primary != null ? SERVER : MIRROR;
+            String version = primary != null ? primary : fetchOrNull(MIRROR + "version.json");
+            String json = fetchOrNull(base + CHANNELS_FILE);
+            runOnUiThread(() -> onUpdateInfo(manual, json, version, base));
         });
     }
 
-    private void onUpdateInfo(boolean manual, String json, String version) {
+    private void onUpdateInfo(boolean manual, String json, String version, String base) {
         if (isFinishing()) {
             return;
         }
+        boolean catalogOk = json != null;
         if (json != null && !json.equals(channelsJson)) {
             try {
                 applyChannels(json, Channel.parse(json));
             } catch (JSONException ignored) {
+                catalogOk = false;
                 // На сервере испорченный список — оставляем текущий
             }
         }
@@ -637,8 +694,10 @@ public class MainActivity extends Activity {
         if (version != null) {
             try {
                 JSONObject v = new JSONObject(version);
-                latest = v.getInt("versionCode");
-                apk = v.getString("apk");
+                if ("tv.apk".equals(v.getString("apk"))) {
+                    latest = v.getInt("versionCode");
+                    apk = base + "tv.apk";
+                }
             } catch (JSONException ignored) {
                 // Нет сведений о версии — обновлять нечего
             }
@@ -648,13 +707,15 @@ public class MainActivity extends Activity {
                 + (json == null ? ", список каналов не получен" : ""));
         if (latest > BuildConfig.VERSION_CODE) {
             if (manual) {
-                installUpdate(apk);
+                installUpdate(apk, latest);
             } else {
                 showInfo("Вышла новая версия. Откройте список каналов и нажмите «Обновить»", 8000);
             }
         } else if (manual) {
-            if (json == null && version == null) {
-                showInfo("Сервер обновлений недоступен. Попробуйте позже.", 5000);
+            if (latest < 1) {
+                showInfo("Не удалось проверить версию. Попробуйте позже.", 5000);
+            } else if (!catalogOk) {
+                showInfo("Не удалось обновить каналы. Сохранён прежний список.", 5000);
             } else {
                 showInfo("Всё обновлено. Каналов: " + channels.size()
                         + ". Версия " + BuildConfig.VERSION_NAME + " — последняя.", 5000);
@@ -662,7 +723,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void installUpdate(String apk) {
+    private void installUpdate(String apk, int versionCode) {
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
             // Android 8+ один раз спрашивает разрешение на установку обновлений
             Log.i(TAG, "Нет разрешения на установку — открываю настройки");
@@ -692,8 +753,11 @@ public class MainActivity extends Activity {
             boolean ok;
             try {
                 dir.mkdirs();
-                download(SERVER + apk, file);
-                ok = true;
+                download(apk, file);
+                ok = isValidUpdate(file, versionCode);
+                if (!ok) {
+                    file.delete();
+                }
             } catch (IOException e) {
                 Log.w(TAG, "Не удалось скачать обновление", e);
                 ok = false;
@@ -707,6 +771,21 @@ public class MainActivity extends Activity {
                 }
             });
         });
+    }
+
+    @SuppressWarnings("deprecation") // GET_SIGNATURES есть и на Android 5–8.
+    private boolean isValidUpdate(File file, int versionCode) {
+        PackageManager manager = getPackageManager();
+        PackageInfo update = manager.getPackageArchiveInfo(file.getPath(), PackageManager.GET_SIGNATURES);
+        try {
+            PackageInfo installed = manager.getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES);
+            return update != null && getPackageName().equals(update.packageName)
+                    && update.versionCode == versionCode && update.versionCode > installed.versionCode
+                    && installed.signatures != null && installed.signatures.length > 0
+                    && Arrays.equals(installed.signatures, update.signatures);
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
     }
 
     private void startInstaller(File apk) {
@@ -771,7 +850,7 @@ public class MainActivity extends Activity {
 
     private static HttpURLConnection open(String url, String userAgent) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(15000);
+        connection.setConnectTimeout(url.startsWith(SERVER) ? 4000 : 15000);
         connection.setReadTimeout(30000);
         connection.setUseCaches(false);
         connection.setRequestProperty("User-Agent", userAgent);

@@ -67,9 +67,26 @@ final class LogoLoader {
         io.shutdownNow();
     }
 
+    // Крупные оригиналы логотипов не должны занимать десятки мегабайт в кэше телевизора.
+    private static Bitmap decode(InputStream in) throws IOException {
+        java.io.BufferedInputStream buffered = new java.io.BufferedInputStream(in);
+        buffered.mark(1024 * 1024);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeStream(buffered, null, options);
+        buffered.reset();
+        options.inJustDecodeBounds = false;
+        options.inSampleSize = 1;
+        int dimension = Math.max(options.outWidth, options.outHeight);
+        while (dimension / options.inSampleSize > 384) {
+            options.inSampleSize *= 2;
+        }
+        return BitmapFactory.decodeStream(buffered, null, options);
+    }
+
     private Bitmap read(String logo) {
         try (InputStream in = context.getAssets().open(logo)) {
-            return BitmapFactory.decodeStream(in);
+            return decode(in);
         } catch (IOException ignored) {
             // Нет в приложении — канал добавлен позже
         }

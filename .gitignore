@@ -10,3 +10,6 @@ keystore.properties
 
 # Раздаваемые файлы собираются скриптом publish.ps1
 server/
+
+__pycache__/
+*.log

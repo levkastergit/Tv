@@ -242,7 +242,7 @@
     "name": "Муз Союз",
     "url": "https://hls-tvsoyuz.cdnvideo.ru/tvsoyuz2/muzsoyuz.6fw0-58xp-acts-esy0/playlist.m3u8",
     "logo": "logos/muzsoyuzru.png",
-    "epg": null
+    "epg": "muzsoyuz"
   },
   {
     "id": "HorosheeKino.ru",
@@ -312,7 +312,7 @@
     "name": "Союзное ТВ",
     "url": "https://souzny.mediacdn.ru/cdn/souzny/playlist.m3u8",
     "logo": "logos/soyuznyru.png",
-    "epg": "tro"
+    "epg": "sojuzny"
   },
   {
     "id": "VmesteRF.ru",
@@ -537,5 +537,215 @@
     "url": "https://svoetv.mediacdn.ru/cdn/svoetv/playlist.m3u8",
     "logo": "logos/svoyotvru.png",
     "epg": "svoyo-tv-stavropol"
+  },
+  {
+    "id": "NationalGeographicAbuDhabi.ae",
+    "name": "National Geographic Abu Dhabi (араб.)",
+    "url": "https://admn-live-cdn-lb.starzplayarabia.com/out/v1/admn_tv_enc/national_geo/national_geo_hls_nd/index.m3u8",
+    "logo": "logos/nationalgeographicabudhabiae.png",
+    "epg": null
+  },
+  {
+    "id": "TheExplorers.ru",
+    "name": "The Explorers",
+    "url": "https://sofast-yupptv.vgcdn.net/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/4804aca3-dd54-43d1-8caa-0b836a76d9e9/manifest.m3u8",
+    "logo": "logos/theexplorersru.png",
+    "epg": "the-explorers"
+  },
+  {
+    "id": "WildEarth.za",
+    "name": "WildEarth",
+    "url": "https://dqga3jatxofgx.cloudfront.net/WildEarth.m3u8",
+    "logo": "logos/wildearthza.png",
+    "epg": null
+  },
+  {
+    "id": "LoveNature.ca",
+    "name": "Love Nature 4K",
+    "url": "https://pb-ehs1glsha1juy.akamaized.net/Love_Nature_4K.m3u8",
+    "logo": "logos/lovenatureca.png",
+    "epg": "love-nature-4k"
+  },
+  {
+    "id": "BBCEarth.uk",
+    "name": "BBC Earth (США)",
+    "url": "https://amg00793-amg00793c6-vizio-us-2670.playouts.now.amagi.tv/playlist/amg00793-bbcstudios-bbcearthaall-vizious/playlist.m3u8",
+    "logo": "logos/bbcearthuk.png",
+    "epg": null
+  },
+  {
+    "id": "INWILD.nl",
+    "name": "INWILD",
+    "url": "https://amg00861-terninternation-inwild-samsunguk-w5wic.amagi.tv/playlist/amg00861-terninternation-inwild-samsunguk/playlist.m3u8",
+    "logo": "logos/inwildnl.png",
+    "epg": null
+  },
+  {
+    "id": "NatureTime.ca",
+    "name": "NatureTime",
+    "url": "https://amg01515-amg01515c43-samsung-gb-9038.playouts.now.amagi.tv/playlist.m3u8",
+    "logo": "logos/naturetimeca.png",
+    "epg": null
+  },
+  {
+    "id": "AdventureEarth.de",
+    "name": "Adventure Earth",
+    "url": "https://a57e9c69976649b582a8d7604c00e69a.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/RlaxxTV-eu_AdventureEarth/playlist.m3u8",
+    "logo": "logos/adventureearthde.png",
+    "epg": null
+  },
+  {
+    "id": "LoveThePlanet.es",
+    "name": "Love The Planet",
+    "url": "https://amg01821-lovetvchannels-lovetheplanetuksamsung-samsunguk-apopw.amagi.tv/playlist/amg01821-lovetvchannels-lovetheplanetuksamsung-samsunguk/playlist.m3u8",
+    "logo": "logos/lovetheplanetes.png",
+    "epg": null
+  },
+  {
+    "id": "TerraMaterWILD.de",
+    "name": "Terra Mater WILD",
+    "url": "https://53ff3982.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9UZXJyYU1hdGVyV2lsZF9ITFM/playlist.m3u8",
+    "logo": "logos/terramaterwildde.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayNaturescape.ca",
+    "name": "Stingray Naturescape",
+    "url": "https://lotus.stingray.com/manifest/naturescape-a003-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingraynaturescapeca.png",
+    "epg": null
+  },
+  {
+    "id": "NashaTema.ru",
+    "name": "Наша тема",
+    "url": "https://fonbet.mediacdn.ru/live/nashatema/playlist.m3u8",
+    "logo": "logos/nashatemaru.png",
+    "epg": "nasha-tema"
+  },
+  {
+    "id": "MuzTV.ru",
+    "name": "МУЗ-ТВ",
+    "rutube": "df6fe73494a26f74da51573fd97b9baa",
+    "logo": "logos/muztvru.png",
+    "epg": "muztv"
+  },
+  {
+    "id": "Muzyka1.ru",
+    "name": "Музыка 1",
+    "url": "https://kino-1.catcast.tv/content/37745/index.m3u8",
+    "logo": "logos/muzyka1ru.png",
+    "epg": null
+  },
+  {
+    "id": "MuzykaKino.ru",
+    "name": "Музыка кино",
+    "url": "https://kino-1.catcast.tv/content/37739/index.m3u8",
+    "logo": "logos/muzykakinoru.png",
+    "epg": null
+  },
+  {
+    "id": "StranaFM.ru",
+    "name": "Страна FM",
+    "url": "https://live-stranafm.cdnvideo.ru/stranafm/smil:stranafm.smil/playlist.m3u8",
+    "logo": "logos/stranafmru.png",
+    "epg": "radio-strana-fm-tv"
+  },
+  {
+    "id": "ShansonTV.ru",
+    "name": "Шансон ТВ",
+    "url": "http://catchup.videoline.ru/shanson/index.m3u8",
+    "logo": "logos/shansontvru.png",
+    "epg": "shanson-tv"
+  },
+  {
+    "id": "Maidan.ru",
+    "name": "Майдан",
+    "url": "https://live-maidantv.cdnvideo.ru/maidantv/maidantv.smil/playlist.m3u8",
+    "logo": "logos/maidanru.png",
+    "epg": "maydan"
+  },
+  {
+    "id": "CityEdenPlay.ru",
+    "name": "City Eden Play",
+    "url": "https://cityeden.catcast.tv/content/34100/index.m3u8",
+    "logo": "logos/cityedenplayru.png",
+    "epg": null
+  },
+  {
+    "id": "NOWRock.uk",
+    "name": "NOW Rock",
+    "url": "https://lightning-now90s-samsungnz.amagi.tv/playlist.m3u8",
+    "logo": "logos/nowrockuk.png",
+    "epg": null
+  },
+  {
+    "id": "QelloConcertsbyStingray.ca",
+    "name": "Qello Concerts",
+    "url": "https://lotus.stingray.com/manifest/qello-qello001-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/qelloconcertsbystingrayca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayClassicRock.ca",
+    "name": "Stingray Classic Rock",
+    "url": "https://lotus.stingray.com/manifest/ose-101ads-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingrayclassicrockca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayClassica.ca",
+    "name": "Stingray Classica",
+    "url": "https://lotus.stingray.com/manifest/classica-cla008-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingrayclassicaca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayAlternative.ca",
+    "name": "Stingray Alternative",
+    "url": "https://lotus.stingray.com/manifest/ose-102ads-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingrayalternativeca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayDJAZZ.ca",
+    "name": "Stingray DJAZZ",
+    "url": "https://lotus.stingray.com/manifest/djazz-djaads-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingraydjazzca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayEverything80s.ca",
+    "name": "Stingray 80-е",
+    "url": "https://lotus.stingray.com/manifest/ose-128ads-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingrayeverything80sca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayNothinBut90s.ca",
+    "name": "Stingray 90-е",
+    "url": "https://lotus.stingray.com/manifest/ose-142ads-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingraynothinbut90sca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayHitList.ca",
+    "name": "Stingray Hit List",
+    "url": "https://lotus.stingray.com/manifest/ose-107ads-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingrayhitlistca.png",
+    "epg": null
+  },
+  {
+    "id": "StingrayKaraoke.ca",
+    "name": "Stingray Караоке",
+    "url": "https://lotus.stingray.com/manifest/karaoke-kar000-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingraykaraokeca.png",
+    "epg": null
+  },
+  {
+    "id": "StingraySmoothJazz.ca",
+    "name": "Stingray Smooth Jazz",
+    "url": "https://lotus.stingray.com/manifest/ose-140ads-montreal/samsungtvplus/master.m3u8",
+    "logo": "logos/stingraysmoothjazzca.png",
+    "epg": null
   }
 ]
