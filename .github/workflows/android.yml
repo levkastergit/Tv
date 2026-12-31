@@ -2,6 +2,7 @@ name: Android TV
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'tests/**', '.github/workflows/update-test.yml', '.github/workflows/published.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,5 +30,6 @@ jobs:
           path: app/build/outputs/apk/release/*
           if-no-files-found: error
       - name: Check public guide availability
-        continue-on-error: true
-        run: curl --fail --connect-timeout 8 --max-time 15 http://82.27.32.55:40100/epg.json -o /dev/null
+        run: |
+          curl --fail --connect-timeout 8 --max-time 15 http://82.27.32.55:40100/epg.json -o /dev/null ||
+            echo '::warning::Direct guide request failed. Check the update server and TCP port 40100.'
