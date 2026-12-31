@@ -1,0 +1,46 @@
+name: Check Android update
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/update-test.yml'
+      - 'tests/update.py'
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build two versions with the same temporary debug key
+        run: |
+          mkdir server
+          cp app/src/main/assets/channels.json server/
+          gradle assembleDebug -PupdateServer=http://127.0.0.1:40101/
+          cp app/build/outputs/apk/debug/app-debug.apk server/tv.apk
+          cp app/build/outputs/apk/debug/output-metadata.json new.json
+          sed -i -E 's/versionCode [0-9]+/versionCode 1/' app/build.gradle
+          gradle assembleDebug -PupdateServer=http://127.0.0.1:40101/
+          gradle --stop
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -skin 1280x720
+          script: python3 tests/update.py
